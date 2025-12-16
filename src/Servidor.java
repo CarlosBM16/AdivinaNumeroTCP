@@ -1,8 +1,6 @@
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -21,7 +19,7 @@ public class Servidor {
                 clientThread.start();
             }
         } catch (IOException e) {
-            System.err.println("Error");
+            System.err.println("Error en el servidor");
         }
     }
 }
@@ -35,35 +33,45 @@ class ClientHandler implements Runnable {
 
     @Override
     public void run() {
-        int n = (int)(Math.random() * 101);
         boolean adivinado = false;
         try {
-            InputStream inputStream = clientSocket.getInputStream();
-            BufferedReader br = new BufferedReader(new InputStreamReader(inputStream));
-            String respuesta;
+            BufferedReader br = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
+            PrintWriter pw = new PrintWriter(clientSocket.getOutputStream(), true);
 
-            do {
-                int nCliente = Integer.parseInt(br.readLine());
+            boolean seguirJugando = true;
 
-                if (n == nCliente) {
-                    respuesta = "Número correcto";
-                    adivinado = true;
-                } else {
-                    if (n < nCliente) {
-                        respuesta = "El número es menor";
+            while (seguirJugando) {
+                int n = (int)(Math.random() * 100) + 1;
+                while(!adivinado) {
+                    String linea = br.readLine();
+                    if (linea == null) break;
+                    int nCliente = Integer.parseInt(linea);
+
+                    if (n == nCliente) {
+                        pw.println("Número correcto");
+                        adivinado = true;
                     } else {
-                        respuesta = "El número es mayor";
+                        if (n < nCliente) {
+                            pw.println("El número es menor");
+                        } else {
+                            pw.println("El número es mayor");
+                        }
                     }
                 }
 
-                OutputStream outputStream = clientSocket.getOutputStream();
-                PrintWriter pw = new PrintWriter(outputStream, true);
-                pw.println(respuesta);
-            } while(!adivinado);
+                pw.println("¿Quieres seguir jugando (y/n)?");
+                String respuesta = br.readLine();
+
+                if (!respuesta.equalsIgnoreCase("y")) {
+                    seguirJugando = false;
+                }
+            }
+            
 
             clientSocket.close();
+            System.out.println("Cliente desconectado");
         } catch (IOException e) {
-            System.err.println("Error");
+            System.err.println("Error en el servidor");
         }
     }
 }
